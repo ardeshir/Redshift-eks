@@ -1,0 +1,33 @@
+# Development Environment Configuration
+# File: terraform/environments/dev/terraform.tfvars.example
+# 
+# IMPORTANT: Copy this to terraform.tfvars and fill in your values
+# DO NOT commit terraform.tfvars to version control!
+
+aws_region  = "us-east-1"
+environment = "dev"
+
+# VPC Configuration
+vpc_id = "vpc-0917b4eccd60c2783"
+
+# EKS Configuration
+cluster_name    = "redshift-eks-cluster-dev"
+cluster_version = "1.28"
+
+# ECR Configuration
+ecr_repository_name = "redshift-api"
+
+# Redshift Configuration
+redshift_secret_name       = "redshift/db/credentials-dev"
+redshift_endpoint          = "10.6.72.156:5439"
+redshift_database          = "dev"
+redshift_security_group_id = "sg-05d8e6c230fe55f97"
+
+# ===== REQUIRED: SET THESE VALUES =====
+# DO NOT commit these to git!
+redshift_username = "YOUR_REDSHIFT_USERNAME"
+redshift_password = "YOUR_REDSHIFT_PASSWORD"
+
+# Alternative: Use environment variables
+# export TF_VAR_redshift_username="your_username"
+# export TF_VAR_redshift_password="your_password"

@@ -1,0 +1,107 @@
+# ==========================================
+# File: k8s/serviceaccount.yaml
+# ==========================================
+
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: redshift-api-sa
+  namespace: default
+  annotations:
+    # Replace with your IAM role ARN after Terraform deployment
+    eks.amazonaws.com/role-arn: ${APP_POD_ROLE_ARN}
+
+---
+# ==========================================
+# File: k8s/deployment.yaml
+# ==========================================
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redshift-api
+  namespace: default
+  labels:
+    app: redshift-api
+    version: v1
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: redshift-api
+  template:
+    metadata:
+      labels:
+        app: redshift-api
+        version: v1
+    spec:
+      serviceAccountName: redshift-api-sa
+      containers:
+      - name: redshift-api
+        image: ${ECR_REPOSITORY_URL}:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+        env:
+        - name: AWS_REGION
+          value: "us-east-1"
+        - name: REDSHIFT_SECRET_NAME
+          value: "redshift/db/credentials-dev"
+        - name: JAVA_OPTS
+          value: "-Xmx512m -Xms256m -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "1Gi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /actuator/health
+            port: 8080
+          initialDelaySeconds: 60
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /actuator/health
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 5
+          timeoutSeconds: 3
+          successThreshold: 1
+          failureThreshold: 3
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1001
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+          capabilities:
+            drop:
+            - ALL
+
+---
+# ==========================================
+# File: k8s/service.yaml
+# ==========================================
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: redshift-api
+  namespace: default
+  labels:
+    app: redshift-api
+spec:
+  type: LoadBalancer
+  ports:
+  - port: 80
+    targetPort: 8080
+    protocol: TCP
+    name: http
+  selector:
+    app: redshift-api

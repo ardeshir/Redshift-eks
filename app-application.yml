@@ -1,0 +1,36 @@
+# File: app/src/main/resources/application.yml
+
+spring:
+  application:
+    name: redshift-api
+  
+server:
+  port: 8080
+
+# AWS Configuration
+aws:
+  region: ${AWS_REGION:us-east-1}
+  secrets:
+    redshift: ${REDSHIFT_SECRET_NAME:redshift/db/credentials-dev}
+
+# Logging
+logging:
+  level:
+    root: INFO
+    com.fsdi: DEBUG
+    org.springframework.jdbc: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+
+# Actuator endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+  health:
+    db:
+      enabled: true
